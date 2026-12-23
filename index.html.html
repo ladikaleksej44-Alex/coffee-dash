@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Coffee Dash — Promo Mini-Game</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fraunces (warm cafe aesthetic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand-primary: #6F4E37;
+      --brand-accent: #D97706;
+      --bg-cream: #FDF8F3;
+      --bg-latte: #F3E8DD;
+      --roast-dark: #2C1810;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #FFFBF7 0%, #F3E8DD 55%, #E8D5C4 100%);
+      color: var(--roast-dark);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Fraunces', serif;
+    }
+
+    /* Game card & subtle tactile shadows */
+    .game-shell {
+      box-shadow:
+        0 24px 60px -15px rgba(44, 24, 16, 0.22),
+        0 0 0 1px rgba(111, 78, 55, 0.14);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    /* Smooth button lift */
+    .btn-primary {
+      background-color: var(--brand-primary);
+      color: #FFFBF7;
+      box-shadow: 0 6px 0 rgba(44, 24, 16, 0.28), 0 12px 24px -6px rgba(44, 24, 16, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+      box-shadow: 0 7px 0 rgba(44, 24, 16, 0.28), 0 14px 28px -6px rgba(44, 24, 16, 0.38);
+    }
+    .btn-primary:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 rgba(44, 24, 16, 0.28), 0 4px 10px -4px rgba(44, 24, 16, 0.3);
+    }
+
+    .btn-accent {
+      background-color: var(--brand-accent);
+      color: #FFFBF7;
+      box-shadow: 0 5px 0 rgba(120, 53, 15, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-accent:hover { filter: brightness(1.06); }
+    .btn-accent:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(120, 53, 15, 0.35); }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Dashed promo ticket border */
+    .promo-ticket {
+      background: linear-gradient(135deg, #FFFDF9 0%, #FBF2E6 100%);
+      border: 2px dashed var(--brand-accent);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-2 sm:p-4 md:p-6">
+
+  <!-- Top Utility Bar (Outside Canvas) -->
+  <div class="w-full max-w-[460px] flex items-center justify-between mb-2.5 px-1">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2.5 h-2.5 rounded-full" id="brandDot" style="background-color: var(--brand-primary);"></span>
+      <span id="headerBrandName" class="text-xs sm:text-sm font-bold tracking-wide uppercase text-[#5C3A21] truncate max-w-[180px]">
+        Roast &amp; Co.
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Mute Toggle -->
+      <button id="muteBtn" type="button" aria-label="Toggle sound"
+        class="flex items-center justify-center w-9 h-9 rounded-full bg-white/80 hover:bg-white border border-[#6F4E37]/20 shadow-sm text-[#4A2C1D] transition active:scale-95">
+        <svg id="soundOnIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundOffIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <!-- Live Brand Preview Toggle -->
+      <button id="brandPreviewBtn" type="button"
+        class="flex items-center gap-1.5 px-3 h-9 rounded-full bg-white/85 hover:bg-white border border-[#6F4E37]/20 shadow-sm text-xs font-semibold text-[#4A2C1D] transition active:scale-95">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+        </svg>
+        <span>Brand Preview</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Game Frame -->
+  <div class="game-shell relative w-full max-w-[460px] aspect-[9/14] max-h-[82vh] rounded-[28px] overflow-hidden bg-[#FDF8F3]">
+    <!-- HTML5 Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hudLayer" class="pointer-events-none hidden absolute inset-x-0 top-0 p-3.5 flex flex-col gap-2 z-10">
+      <div class="flex items-center justify-between">
+        <!-- Score + Combo -->
+        <div class="flex items-center gap-2">
+          <div class="px-3 py-1.5 rounded-2xl bg-[#2C1810]/85 backdrop-blur-sm text-[#FFFBF7] shadow-md flex items-baseline gap-1.5">
+            <span class="text-[10px] uppercase tracking-wider opacity-75 font-semibold">Pts</span>
+            <span id="hudScore" class="text-lg font-extrabold leading-none tabular-nums">0</span>
+          </div>
+          <div id="hudComboWrap" class="hidden px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs font-extrabold shadow-md tracking-tight">
+            <span id="hudCombo">x2</span>
+          </div>
+        </div>
+
+        <!-- Lives -->
+        <div id="hudLives" class="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-white/85 backdrop-blur-sm border border-[#6F4E37]/15 shadow-sm">
+          <!-- Hearts rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Timer Bar -->
+      <div class="w-full h-2.5 rounded-full bg-[#2C1810]/15 overflow-hidden p-[1px]">
+        <div id="hudTimerBar" class="h-full rounded-full transition-all duration-100 ease-linear" style="width: 100%; background-color: var(--brand-accent);"></div>
+      </div>
+      <div class="flex justify-between items-center text-[10px] font-bold uppercase tracking-wider text-[#6F4E37]/80 px-0.5">
+        <span id="hudTargetLabel">Goal: 20 pts</span>
+        <span id="hudTimeText" class="tabular-nums">30s</span>
+      </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div id="startOverlay" class="absolute inset-0 z-20 flex flex-col items-center justify-between p-6 text-center bg-gradient-to-b from-[#FDF8F3]/95 via-[#FDF8F3]/85 to-[#F3E8DD]/95 backdrop-blur-[2px]">
+      <div class="mt-2">
+        <div id="startBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest bg-[#6F4E37]/10 text-[#6F4E37] mb-3">
+          <span>☕</span> <span id="startBrandBadge">Roast &amp; Co.</span>
+        </div>
+        <h1 class="font-display text-4xl sm:text-[42px] font-black leading-[1.02] text-[#2C1810] tracking-tight">
+          Coffee Dash
+        </h1>
+        <p class="mt-2 text-sm text-[#6F4E37] font-medium max-w-[260px] mx-auto leading-snug">
+          Catch fresh roast &amp; unlock <span id="startDiscountText" class="font-bold text-[#B45309]">15% OFF</span> your next cup!
+        </p>
+      </div>
+
+      <!-- Visual Cup Emblem -->
+      <div class="animate-float my-2">
+        <svg class="w-28 h-28 drop-shadow-xl" viewBox="0 0 120 120" fill="none">
+          <!-- Steam -->
+          <path d="M44 26C44 20 50 18 50 12" stroke="#D97706" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+          <path d="M60 24C60 18 66 16 66 10" stroke="#6F4E37" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+          <path d="M76 26C76 20 82 18 82 12" stroke="#D97706" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+          <!-- Cup Body -->
+          <path d="M28 42H92L83 96C82.1 101.2 77.6 105 72.3 105H47.7C42.4 105 37.9 101.2 37 96L28 42Z" fill="#FFFDF9" stroke="#2C1810" stroke-width="3.5"/>
+          <!-- Sleeve -->
+          <path id="svgCupSleeve" d="M32 62H88L84.5 84H35.5L32 62Z" fill="#6F4E37"/>
+          <!-- Heart on Sleeve -->
+          <path d="M60 77C60 77 53 72.8 53 69.2C53 67.1 54.6 65.5 56.6 65.5C58 65.5 59.3 66.3 60 67.4C60.7 66.3 62 65.5 63.4 65.5C65.4 65.5 67 67.1 67 69.2C67 72.8 60 77 60 77Z" fill="#FDF8F3"/>
+          <!-- Lid -->
+          <rect x="23" y="34" width="74" height="10" rx="5" fill="#2C1810"/>
+          <path d="M36 34L40 27H80L84 34H36Z" fill="#4A2C1D"/>
+        </svg>
+      </div>
+
+      <!-- Visual Legend -->
+      <div class="w-full grid grid-cols-3 gap-2 bg-white/75 rounded-2xl p-2.5 border border-[#6F4E37]/12 shadow-sm">
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-8 h-8 rounded-full bg-[#6F4E37]/12 flex items-center justify-center text-base">🫘</div>
+          <span class="text-[11px] font-bold text-[#2C1810]">+1 pt</span>
+          <span class="text-[10px] text-[#6F4E37]">Bean</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-8 h-8 rounded-full bg-amber-500/15 flex items-center justify-center text-base">🥐</div>
+          <span class="text-[11px] font-bold text-amber-700">+3 pts</span>
+          <span class="text-[10px] text-[#6F4E37]">Bonus</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <div class="w-8 h-8 rounded-full bg-sky-500/15 flex items-center justify-center text-base">🧊</div>
+          <span class="text-[11px] font-bold text-rose-700">-1 Life</span>
+          <span class="text-[10px] text-[#6F4E37]">Dodge!</span>
+        </div>
+      </div>
+
+      <!-- Play CTA -->
+      <div class="w-full flex flex-col gap-2">
+        <button id="playBtn" type="button" class="btn-primary w-full py-3.5 rounded-2xl font-extrabold text-base tracking-wide uppercase">
+          Play &amp; Win
+        </button>
+        <p class="text-[11px] text-[#6F4E37]/75 font-medium">
+          Move with <strong>← / →</strong>, <strong>A / D</strong>, or <strong>drag / tap</strong>
+        </p>
+      </div>
+    </div>
+
+    <!-- END SCREEN OVERLAY -->
+    <div id="endOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-5 text-center bg-[#2C1810]/55 backdrop-blur-sm">
+      <div class="animate-pop w-full bg-[#FDF8F3] rounded-[26px] p-5 shadow-2xl border border-[#6F4E37]/15 flex flex-col items-center gap-3.5">
+        <div id="endEmoji" class="text-4xl leading-none">🎉</div>
+        <div>
+          <h2 id="endTitle" class="font-display text-2xl sm:text-3xl font-black text-[#2C1810]">Freshly Brewed!</h2>
+          <p id="endSubtitle" class="text-xs sm:text-sm text-[#6F4E37] font-medium mt-1">
+            You scored <strong id="endScore">0</strong> pts and unlocked your reward!
+          </p>
+        </div>
+
+        <!-- Promo Code Ticket -->
+        <div id="promoTicket" class="promo-ticket w-full rounded-2xl p-3.5 flex flex-col items-center gap-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-widest text-[#92400E]" id="ticketDiscountLabel">15% OFF YOUR ORDER</span>
+          <div class="flex items-center justify-center gap-2 w-full">
+            <span id="promoCodeDisplay" class="font-mono text-2xl font-extrabold tracking-widest text-[#2C1810]">BREW15</span>
+            <button id="copyCodeBtn" type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-[#2C1810] text-[#FFFBF7] text-[11px] font-bold uppercase tracking-wide hover:opacity-90 active:scale-95 transition">
+              Copy
+            </button>
+          </div>
+          <span id="copyFeedback" class="text-[10px] font-semibold text-emerald-700 h-3.5 opacity-0 transition-opacity">Copied to clipboard!</span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="w-full flex flex-col gap-2 mt-1">
+          <button id="redeemBtn" type="button" class="btn-accent w-full py-3 rounded-2xl font-extrabold text-sm uppercase tracking-wide">
+            Redeem Discount
+          </button>
+          <button id="playAgainBtn" type="button"
+            class="w-full py-2.5 rounded-2xl bg-[#6F4E37]/10 hover:bg-[#6F4E37]/15 text-[#4A2C1D] font-bold text-sm transition active:scale-[0.98]">
+            Play Again
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOCK REDEEM TOAST -->
+    <div id="redeemToast" class="pointer-events-none opacity-0 transition-all duration-300 absolute bottom-4 inset-x-4 z-30 bg-[#2C1810] text-[#FFFBF7] rounded-2xl px-4 py-3 text-xs font-medium shadow-xl text-center">
+      Demo action: Redirects customer to your menu/checkout with promo applied!
+    </div>
+  </div>
+
+  <!-- Footer hint (outside canvas) -->
+  <p class="mt-3 text-[11px] text-[#6F4E37]/70 text-center font-medium">
+    White-Label Template &bull; Zero external image assets &bull; Instant mobile &amp; desktop load
+  </p>
+
+  <!-- Brand Preview Modal -->
+  <div id="brandModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2C1810]/50 backdrop-blur-sm">
+    <div class="animate-pop w-full max-w-[360px] bg-[#FDF8F3] rounded-3xl p-5 shadow-2xl border border-[#6F4E37]/15">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-display text-xl font-bold text-[#2C1810]">Live Brand Preview</h3>
+          <p class="text-[11px] text-[#6F4E37]">Test how this game looks for your shop</p>
+        </div>
+        <button id="closeBrandModal" type="button"
+          class="w-8 h-8 rounded-full bg-[#6F4E37]/10 hover:bg-[#6F4E37]/20 text-[#2C1810] flex items-center justify-center font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6F4E37] mb-1">Brand Name</label>
+          <input id="inputBrandName" type="text" maxlength="24"
+            class="w-full px-3 py-2 rounded-xl bg-white border border-[#6F4E37]/20 text-sm font-semibold text-[#2C1810] focus:outline-none focus:ring-2 focus:ring-amber-500/50" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6F4E37] mb-1">Primary Color</label>
+            <div class="flex items-center gap-2 bg-white px-2 py-1.5 rounded-xl border border-[#6F4E37]/20">
+              <input id="inputPrimaryColor" type="color" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="primaryHexText" class="text-xs font-mono font-bold text-[#4A2C1D]">#6F4E37</span>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6F4E37] mb-1">Accent Color</label>
+            <div class="flex items-center gap-2 bg-white px-2 py-1.5 rounded-xl border border-[#6F4E37]/20">
+              <input id="inputAccentColor" type="color" class="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent" />
+              <span id="accentHexText" class="text-xs font-mono font-bold text-[#4A2C1D]">#D97706</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6F4E37] mb-1">Promo Code</label>
+            <input id="inputPromoCode" type="text" maxlength="12"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-[#6F4E37]/20 text-sm font-mono font-bold uppercase text-[#2C1810] focus:outline-none focus:ring-2 focus:ring-amber-500/50" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-[#6F4E37] mb-1">Discount Text</label>
+            <input id="inputDiscountText" type="text" maxlength="16"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-[#6F4E37]/20 text-sm font-semibold text-[#2C1810] focus:outline-none focus:ring-2 focus:ring-amber-500/50" />
+          </div>
+        </div>
+
+        <button id="applyBrandBtn" type="button" class="btn-primary w-full py-2.5 mt-2 rounded-2xl font-bold text-sm uppercase tracking-wide">
+          Apply Brand
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     *  WHITE-LABEL BRAND CONFIG
+     *  Freelancers: Edit this single object to rebrand the game in 2 minutes!
+     * =========================================================================
+     */
+    const BRAND_CONFIG = {
+      brandName: "Roast & Co.",
+      primaryColor: "#6F4E37",   // Warm Espresso
+      accentColor: "#D97706",    // Golden Caramel
+      promoCode: "BREW15",
+      discountText: "15% OFF",
+      targetScore: 18,           // Score needed to feel like a "big win" (code still awarded for play!)
+      durationSeconds: 30,       // Round length
+      startingLives: 3,
+      redeemUrl: "#redeem"       // Real client menu/checkout URL
+    };
+
+    /**
+     * =========================================================================
+     *  WEB AUDIO SYNTHESIZER (Zero external audio files)
+     * =========================================================================
+     */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      playTone(freq, type = "sine", duration = 0.12, gainPeak = 0.14, slideTo = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      catchBean(combo = 1) {
+        const boost = Math.min(combo, 6) * 38;
+        this.playTone(440 + boost, "triangle", 0.11, 0.13, 660 + boost);
+      }
+
+      catchBonus() {
+        this.playTone(587.33, "sine", 0.12, 0.14, 880);
+        setTimeout(() => this.playTone(880, "triangle", 0.16, 0.12, 1174.66), 65);
+      }
+
+      hitHazard() {
+        this.playTone(170, "sawtooth", 0.22, 0.14, 72);
+      }
+
+      winFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => {
+          setTimeout(() => this.playTone(n, "triangle", 0.22, 0.12), i * 95);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    /**
+     * =========================================================================
+     *  DOM REFERENCES
+     * =========================================================================
+     */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const startOverlay = document.getElementById("startOverlay");
+    const endOverlay = document.getElementById("endOverlay");
+    const hudLayer = document.getElementById("hudLayer");
+    const hudScore = document.getElementById("hudScore");
+    const hudComboWrap = document.getElementById("hudComboWrap");
+    const hudCombo = document.getElementById("hudCombo");
+    const hudLives = document.getElementById("hudLives");
+    const hudTimerBar = document.getElementById("hudTimerBar");
+    const hudTimeText = document.getElementById("hudTimeText");
+    const hudTargetLabel = document.getElementById("hudTargetLabel");
+
+    const endEmoji = document.getElementById("endEmoji");
+    const endTitle = document.getElementById("endTitle");
+    const endSubtitle = document.getElementById("endSubtitle");
+    const endScore = document.getElementById("endScore");
+    const promoCodeDisplay = document.getElementById("promoCodeDisplay");
+    const ticketDiscountLabel = document.getElementById("ticketDiscountLabel");
+    const copyFeedback = document.getElementById("copyFeedback");
+    const redeemToast = document.getElementById("redeemToast");
+
+    /**
+     * =========================================================================
+     *  BRANDING SYNC
+     * =========================================================================
+     */
+    function applyBrandConfig() {
+      document.documentElement.style.setProperty("--brand-primary", BRAND_CONFIG.primaryColor);
+      document.documentElement.style.setProperty("--brand-accent", BRAND_CONFIG.accentColor);
+
+      document.getElementById("headerBrandName").textContent = BRAND_CONFIG.brandName;
+      document.getElementById("startBrandBadge").textContent = BRAND_CONFIG.brandName;
+      document.getElementById("startDiscountText").textContent = BRAND_CONFIG.discountText;
+      document.getElementById("svgCupSleeve").setAttribute("fill", BRAND_CONFIG.primaryColor);
+      document.getElementById("promoCodeDisplay").textContent = BRAND_CONFIG.promoCode;
+      document.getElementById("ticketDiscountLabel").textContent = `${BRAND_CONFIG.discountText} YOUR ORDER`;
+      hudTargetLabel.textContent = `Goal: ${BRAND_CONFIG.targetScore} pts`;
+      hudTimerBar.style.backgroundColor = BRAND_CONFIG.accentColor;
+    }
+
+    /**
+     * =========================================================================
+     *  GAME STATE & VARIABLES
+     * =========================================================================
+     */
+    let width = 360;
+    let height = 560;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const state = {
+      mode: "start", // "start" | "playing" | "end"
+      score: 0,
+      lives: BRAND_CONFIG.startingLives,
+      combo: 0,
+      timeLeft: BRAND_CONFIG.durationSeconds,
+      shake: 0,
+      spawnTimer: 0,
+      lastTime: 0,
+      elapsed: 0
+    };
+
+    const player = {
+      x: 180,
+      targetX: 180,
+      y: 470,
+      w: 76,
+      h: 70,
+      tilt: 0,
+      catchBounce: 0
+    };
+
+    const keys = { left: false, right: false };
+    let isPointerDown = false;
+
+    let items = [];
+    let particles = [];
+    let popups = [];
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      player.y = height - 86;
+      player.w = Math.max(66, Math.min(84, width * 0.2));
+      player.x = Math.max(player.w / 2 + 8, Math.min(width - player.w / 2 - 8, player.x || width / 2));
+      player.targetX = player.x;
+    }
+
+    /**
+     * =========================================================================
+     *  HUD HELPERS
+     * =========================================================================
+     */
+    function updateLivesUI() {
+      let html = "";
+      for (let i = 0; i < BRAND_CONFIG.startingLives; i++) {
+        const active = i < state.lives;
+        html += `<svg class="w-4 h-4 transition-transform duration-200 ${active ? "scale-100 text-rose-500" : "scale-75 text-[#6F4E37]/20"}" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>`;
+      }
+      hudLives.innerHTML = html;
+    }
+
+    function updateHUD() {
+      hudScore.textContent = state.score;
+      const pct = Math.max(0, Math.min(100, (state.timeLeft / BRAND_CONFIG.durationSeconds) * 100));
+      hudTimerBar.style.width = `${pct}%`;
+      hudTimeText.textContent = `${Math.ceil(state.timeLeft)}s`;
+
+      if (state.combo >= 2) {
+        hudComboWrap.classList.remove("hidden");
+        hudCombo.textContent = `x${Math.min(4, 1 + Math.floor(state.combo / 3))} Combo`;
+      } else {
+        hudComboWrap.classList.add("hidden");
+      }
+    }
+
+    /**
+     * =========================================================================
+     *  GAME FLOW
+     * =========================================================================
+     */
+    function startGame() {
+      sfx.unlock();
+      state.mode = "playing";
+      state.score = 0;
+      state.lives = BRAND_CONFIG.startingLives;
+      state.combo = 0;
+      state.timeLeft = BRAND_CONFIG.durationSeconds;
+      state.shake = 0;
+      state.spawnTimer = 0.25;
+      items = [];
+      particles = [];
+      popups = [];
+      player.x = width / 2;
+      player.targetX = width / 2;
+      player.tilt = 0;
+      player.catchBounce = 0;
+
+      startOverlay.classList.add("hidden");
+      endOverlay.classList.add("hidden");
+      hudLayer.classList.remove("hidden");
+      updateLivesUI();
+      updateHUD();
+    }
+
+    function endGame() {
+      state.mode = "end";
+      hudLayer.classList.add("hidden");
+      endOverlay.classList.remove("hidden");
+      endScore.textContent = state.score;
+      promoCodeDisplay.textContent = BRAND_CONFIG.promoCode;
+      ticketDiscountLabel.textContent = `${BRAND_CONFIG.discountText} YOUR ORDER`;
+      copyFeedback.style.opacity = "0";
+
+      const hitGoal = state.score >= BRAND_CONFIG.targetScore;
+      if (state.lives <= 0) {
+        endEmoji.textContent = "🧊";
+        endTitle.textContent = "Brain Freeze!";
+        endSubtitle.innerHTML = `Good run! You scored <strong>${state.score}</strong> pts — enjoy a thank-you reward:`;
+      } else if (hitGoal) {
+        endEmoji.textContent = "🎉";
+        endTitle.textContent = "Master Barista!";
+        endSubtitle.innerHTML = `Awesome! You scored <strong>${state.score}</strong> pts and unlocked your discount!`;
+      } else {
+        endEmoji.textContent = "☕";
+        endTitle.textContent = "Freshly Brewed!";
+        endSubtitle.innerHTML = `Nice catch! You scored <strong>${state.score}</strong> pts — here's your reward:`;
+      }
+      sfx.winFanfare();
+    }
+
+    /**
+     * =========================================================================
+     *  SPAWNING & JUICE
+     * =========================================================================
+     */
+    function spawnItem() {
+      const margin = 34;
+      const laneW = (width - margin * 2) / 3;
+      const lane = Math.floor(Math.random() * 3);
+      const jitter = (Math.random() - 0.5) * laneW * 0.6;
+      const x = Math.max(margin, Math.min(width - margin, margin + laneW * (lane + 0.5) + jitter));
+
+      const r = Math.random();
+      let type = "bean";
+      if (r < 0.19) type = "croissant";
+      else if (r < 0.41) type = "ice";
+
+      const progress = 1 - state.timeLeft / BRAND_CONFIG.durationSeconds;
+      const baseSpeed = height * (0.34 + progress * 0.24);
+      const speed = baseSpeed * (type === "croissant" ? 1.1 : type === "ice" ? 0.96 : 0.92 + Math.random() * 0.18);
+
+      items.push({
+        type,
+        x,
+        y: -36,
+        radius: type === "croissant" ? 21 : 18,
+        speed,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 2.8
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = 70 + Math.random() * 130;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          size: 3 + Math.random() * 4,
+          color,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7
+        });
+      }
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, life: 0.8, maxLife: 0.8 });
+    }
+
+    /**
+     * =========================================================================
+     *  DRAWING HELPERS (Crisp Stylized 2D Canvas Vector Art)
+     * =========================================================================
+     */
+    function drawBackground() {
+      // Warm cafe cream gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, "#FFFBF5");
+      grad.addColorStop(0.65, "#F6ECDF");
+      grad.addColorStop(1, "#EAD8C3");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Subtle cafe table/counter stripes at bottom
+      ctx.fillStyle = "rgba(111, 78, 55, 0.06)";
+      ctx.fillRect(0, height - 48, width, 48);
+      ctx.fillStyle = "rgba(111, 78, 55, 0.12)";
+      ctx.fillRect(0, height - 48, width, 2);
+
+      // Faint decorative latte rings
+      ctx.strokeStyle = "rgba(111, 78, 55, 0.045)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(width * 0.18, height * 0.24, 52, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(width * 0.84, height * 0.48, 68, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    function drawBean(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      ctx.rotate(item.rot);
+
+      // Outer bean
+      ctx.fillStyle = "#5C3A21";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Highlight
+      ctx.fillStyle = "rgba(255, 228, 196, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(-4, -5, 3.5, 7, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Center crease
+      ctx.strokeStyle = "#2C1810";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, -13);
+      ctx.bezierCurveTo(4, -4, -4, 4, 0, 13);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawCroissant(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      ctx.rotate(item.rot * 0.5);
+
+      // Golden glow
+      ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crescent pastry body
+      ctx.fillStyle = "#D97706";
+      ctx.strokeStyle = "#78350F";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 3, 15, Math.PI * 1.05, Math.PI * 1.95, false);
+      ctx.quadraticCurveTo(0, -3, -14.5, 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Flaky ridges
+      ctx.strokeStyle = "#FCD34D";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -9);
+      ctx.quadraticCurveTo(-4, -1, -7, 3);
+      ctx.moveTo(0, -12);
+      ctx.quadraticCurveTo(0, -3, 0, 2);
+      ctx.moveTo(6, -9);
+      ctx.quadraticCurveTo(4, -1, 7, 3);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawIceHazard(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+      ctx.rotate(item.rot * 0.7);
+
+      // Cold ice cube
+      ctx.fillStyle = "#BAE6FD";
+      ctx.strokeStyle = "#0284C7";
+      ctx.lineWidth = 2;
+      const s = 14;
+      ctx.beginPath();
+      ctx.roundRect(-s, -s, s * 2, s * 2, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Shine
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.beginPath();
+      ctx.roundRect(-s + 4, -s + 4, 8, 5, 2);
+      ctx.fill();
+
+      // Frost X warning
+      ctx.strokeStyle = "#0369A1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-5, -1); ctx.lineTo(5, 9);
+      ctx.moveTo(5, -1); ctx.lineTo(-5, 9);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawPlayerCup() {
+      ctx.save();
+      const bounceScaleY = 1 - player.catchBounce * 0.14;
+      const bounceScaleX = 1 + player.catchBounce * 0.12;
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.tilt);
+      ctx.scale(bounceScaleX, bounceScaleY);
+
+      const hw = player.w / 2;
+
+      // Ground shadow
+      ctx.fillStyle = "rgba(44, 24, 16, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(0, 32, hw * 0.85, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cup body
+      ctx.fillStyle = "#FFFDF9";
+      ctx.strokeStyle = "#2C1810";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.86, -24);
+      ctx.lineTo(hw * 0.86, -24);
+      ctx.lineTo(hw * 0.66, 26);
+      ctx.quadraticCurveTo(0, 32, -hw * 0.66, 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Branded Sleeve
+      ctx.fillStyle = BRAND_CONFIG.primaryColor;
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.78, -6);
+      ctx.lineTo(hw * 0.78, -6);
+      ctx.lineTo(hw * 0.7, 14);
+      ctx.lineTo(-hw * 0.7, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Small white heart emblem
+      ctx.fillStyle = "#FFFDF9";
+      ctx.beginPath();
+      ctx.arc(-4, 3, 4, 0, Math.PI * 2);
+      ctx.arc(4, 3, 4, 0, Math.PI * 2);
+      ctx.moveTo(-8, 4.5);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(8, 4.5);
+      ctx.fill();
+
+      // Rim / Open cup top catching area
+      ctx.fillStyle = "#4A2C1D";
+      ctx.beginPath();
+      ctx.ellipse(0, -24, hw * 0.9, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#2C1810";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Inner crema
+      ctx.fillStyle = "#8B5A2B";
+      ctx.beginPath();
+      ctx.ellipse(0, -24, hw * 0.72, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * =========================================================================
+     *  MAIN LOOP
+     * =========================================================================
+     */
+    function update(dt) {
+      if (state.mode !== "playing") return;
+
+      state.elapsed += dt;
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        updateHUD();
+        endGame();
+        return;
+      }
+
+      // Keyboard movement
+      const keySpeed = width * 1.15;
+      if (keys.left) player.targetX -= keySpeed * dt;
+      if (keys.right) player.targetX += keySpeed * dt;
+
+      const minX = player.w / 2 + 8;
+      const maxX = width - player.w / 2 - 8;
+      player.targetX = Math.max(minX, Math.min(maxX, player.targetX));
+
+      const prevX = player.x;
+      player.x += (player.targetX - player.x) * Math.min(1, dt * 16);
+      const vx = (player.x - prevX) / Math.max(dt, 0.001);
+      player.tilt = Math.max(-0.22, Math.min(0.22, vx * 0.00055));
+      player.catchBounce = Math.max(0, player.catchBounce - dt * 5.5);
+
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 28);
+
+      // Spawning items
+      state.spawnTimer -= dt;
+      const progress = 1 - state.timeLeft / BRAND_CONFIG.durationSeconds;
+      if (state.spawnTimer <= 0) {
+        spawnItem();
+        state.spawnTimer = Math.max(0.32, 0.68 - progress * 0.28) * (0.85 + Math.random() * 0.3);
+      }
+
+      // Update & collide items
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.speed * dt;
+        it.rot += it.rotSpeed * dt;
+
+        // Check catch with cup rim
+        const dx = Math.abs(it.x - player.x);
+        const dy = Math.abs(it.y - (player.y - 22));
+        if (dx < player.w * 0.48 + it.radius * 0.4 && dy < 22) {
+          if (it.type === "bean") {
+            state.combo++;
+            const mult = Math.min(4, 1 + Math.floor(state.combo / 3));
+            const pts = 1 * mult;
+            state.score += pts;
+            player.catchBounce = 1;
+            sfx.catchBean(state.combo);
+            spawnParticles(it.x, player.y - 24, "#8B5A2B", 9);
+            addPopup(it.x, player.y - 44, `+${pts}`, "#5C3A21");
+          } else if (it.type === "croissant") {
+            state.combo++;
+            state.score += 3;
+            player.catchBounce = 1.25;
+            sfx.catchBonus();
+            spawnParticles(it.x, player.y - 24, "#F59E0B", 14);
+            addPopup(it.x, player.y - 46, `+3 BONUS!`, "#B45309");
+          } else if (it.type === "ice") {
+            state.combo = 0;
+            state.lives--;
+            state.shake = 10;
+            sfx.hitHazard();
+            spawnParticles(it.x, player.y - 20, "#38BDF8", 12);
+            addPopup(it.x, player.y - 46, `-1 LIFE`, "#BE123C");
+            updateLivesUI();
+            if (state.lives <= 0) {
+              items.splice(i, 1);
+              updateHUD();
+              endGame();
+              return;
+            }
+          }
+          items.splice(i, 1);
+          updateHUD();
+          continue;
+        }
+
+        if (it.y > height + 40) {
+          items.splice(i, 1);
+        }
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.y -= 48 * dt;
+        pop.life -= dt;
+        if (pop.life <= 0) popups.splice(i, 1);
+      }
+
+      updateHUD();
+    }
+
+    function render() {
+      ctx.save();
+      if (state.shake > 0) {
+        const sx = (Math.random() - 0.5) * state.shake;
+        const sy = (Math.random() - 0.5) * state.shake;
+        ctx.translate(sx, sy);
+      }
+
+      drawBackground();
+
+      // Draw falling items
+      for (const it of items) {
+        if (it.type === "bean") drawBean(it);
+        else if (it.type === "croissant") drawCroissant(it);
+        else drawIceHazard(it);
+      }
+
+      drawPlayerCup();
+
+      // Draw particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Draw floating score popups
+      ctx.textAlign = "center";
+      ctx.font = "800 16px Inter, sans-serif";
+      for (const pop of popups) {
+        ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+        ctx.strokeStyle = "#FFFDF9";
+        ctx.lineWidth = 4;
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!state.lastTime) state.lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000);
+      state.lastTime = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    /**
+     * =========================================================================
+     *  CONTROLS & EVENTS
+     * =========================================================================
+     */
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = true;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") keys.left = false;
+      if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") keys.right = false;
+    });
+
+    function moveToClientX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      player.targetX = clientX - rect.left;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (state.mode !== "playing") return;
+      isPointerDown = true;
+      sfx.unlock();
+      moveToClientX(e.clientX);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isPointerDown || state.mode !== "playing") return;
+      moveToClientX(e.clientX);
+    });
+    window.addEventListener("pointerup", () => { isPointerDown = false; });
+
+    // Buttons
+    document.getElementById("playBtn").addEventListener("click", startGame);
+    document.getElementById("playAgainBtn").addEventListener("click", startGame);
+
+    document.getElementById("muteBtn").addEventListener("click", () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById("soundOnIcon").classList.toggle("hidden", sfx.muted);
+      document.getElementById("soundOffIcon").classList.toggle("hidden", !sfx.muted);
+    });
+
+    document.getElementById("copyCodeBtn").addEventListener("click", () => {
+      const text = BRAND_CONFIG.promoCode;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+
+      copyFeedback.style.opacity = "1";
+      setTimeout(() => { copyFeedback.style.opacity = "0"; }, 1800);
+    });
+
+    document.getElementById("redeemBtn").addEventListener("click", () => {
+      redeemToast.style.opacity = "1";
+      setTimeout(() => { redeemToast.style.opacity = "0"; }, 2600);
+    });
+
+    // Live Brand Preview Modal
+    const brandModal = document.getElementById("brandModal");
+    const inputBrandName = document.getElementById("inputBrandName");
+    const inputPrimaryColor = document.getElementById("inputPrimaryColor");
+    const inputAccentColor = document.getElementById("inputAccentColor");
+    const inputPromoCode = document.getElementById("inputPromoCode");
+    const inputDiscountText = document.getElementById("inputDiscountText");
+    const primaryHexText = document.getElementById("primaryHexText");
+    const accentHexText = document.getElementById("accentHexText");
+
+    document.getElementById("brandPreviewBtn").addEventListener("click", () => {
+      inputBrandName.value = BRAND_CONFIG.brandName;
+      inputPrimaryColor.value = BRAND_CONFIG.primaryColor;
+      inputAccentColor.value = BRAND_CONFIG.accentColor;
+      inputPromoCode.value = BRAND_CONFIG.promoCode;
+      inputDiscountText.value = BRAND_CONFIG.discountText;
+      primaryHexText.textContent = BRAND_CONFIG.primaryColor.toUpperCase();
+      accentHexText.textContent = BRAND_CONFIG.accentColor.toUpperCase();
+      brandModal.classList.remove("hidden");
+    });
+
+    inputPrimaryColor.addEventListener("input", () => {
+      primaryHexText.textContent = inputPrimaryColor.value.toUpperCase();
+    });
+    inputAccentColor.addEventListener("input", () => {
+      accentHexText.textContent = inputAccentColor.value.toUpperCase();
+    });
+
+    document.getElementById("closeBrandModal").addEventListener("click", () => {
+      brandModal.classList.add("hidden");
+    });
+
+    document.getElementById("applyBrandBtn").addEventListener("click", () => {
+      BRAND_CONFIG.brandName = inputBrandName.value.trim() || "Coffee Shop";
+      BRAND_CONFIG.primaryColor = inputPrimaryColor.value || "#6F4E37";
+      BRAND_CONFIG.accentColor = inputAccentColor.value || "#D97706";
+      BRAND_CONFIG.promoCode = (inputPromoCode.value.trim() || "COFFEE10").toUpperCase();
+      BRAND_CONFIG.discountText = inputDiscountText.value.trim() || "15% OFF";
+      applyBrandConfig();
+      brandModal.classList.add("hidden");
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    window.onload = function () {
+      applyBrandConfig();
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
